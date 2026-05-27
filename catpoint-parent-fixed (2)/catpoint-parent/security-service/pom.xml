@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.udacity.catpoint</groupId>
+    <artifactId>catpoint-parent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>security-service</artifactId>
+  <name>security-service</name>
+
+  <!-- ── Dependencies unique to this module ────────────────
+       (logging + test deps are inherited from parent)        -->
+  <dependencies>
+
+    <!-- image-service: SecurityService delegates image analysis here -->
+    <dependency>
+      <groupId>com.udacity.catpoint</groupId>
+      <artifactId>image-service</artifactId>
+    </dependency>
+
+    <!-- Guava: used by Sensor.compareTo() via ComparisonChain -->
+    <dependency>
+      <groupId>com.google.guava</groupId>
+      <artifactId>guava</artifactId>
+    </dependency>
+
+    <!-- Gson: PretendDatabaseSecurityRepositoryImpl serialises sensors to JSON -->
+    <dependency>
+      <groupId>com.google.code.gson</groupId>
+      <artifactId>gson</artifactId>
+    </dependency>
+
+    <!-- MiG Layout: Swing layout manager used by all GUI panels -->
+    <dependency>
+      <groupId>com.miglayout</groupId>
+      <artifactId>miglayout-swing</artifactId>
+    </dependency>
+
+  </dependencies>
+
+  <build>
+    <plugins>
+
+      <!--
+        maven-shade-plugin: produces a self-contained executable fat-JAR
+        that bundles security-service + image-service + all transitive deps.
+        Replaces the plain maven-jar-plugin entry so `mvn package` creates
+        a single runnable JAR at target/security-service-1.0-SNAPSHOT.jar.
+        Run it with: java -jar security-service/target/security-service-1.0-SNAPSHOT.jar
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <transformers>
+                <!-- Write Main-Class into MANIFEST.MF so the JAR is directly runnable -->
+                <transformer implementation=
+                  "org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>
+                    com.udacity.catpoint.security.application.CatpointApp
+                  </mainClass>
+                </transformer>
+                <!--
+                  Merge META-INF/services/ files from every dependency JAR so that
+                  Java ServiceLoader-based components (Logback, AWS SDK, etc.)
+                  keep working inside the fat-JAR.
+                -->
+                <transformer implementation=
+                  "org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+              </transformers>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Configure surefire so Mockito can access classes in the named module -->
+      <plugin>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.1.2</version>
+        <configuration>
+          <argLine>
+            --add-opens com.udacity.catpoint.security/com.udacity.catpoint.security.service=ALL-UNNAMED
+          </argLine>
+        </configuration>
+      </plugin>
+
+    </plugins>
+  </build>
+
+</project>
